@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+reports/
+rendered_k8s/
+*.db
+*.sqlite3
+.env
+.DS_Store
+*.log

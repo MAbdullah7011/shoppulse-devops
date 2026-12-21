@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopPulse — Cloud-Native Microservices Storefront</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --nav: #0f172a;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--nav);
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-version { background: #2563eb; color: #fff; }
+    .badge-pod { background: #334155; color: #e2e8f0; font-family: monospace; }
+    .health-bar { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .pill {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #334155;
+      color: #cbd5e1;
+    }
+    .pill.ok { background: rgba(22, 163, 74, 0.22); color: #86efac; border: 1px solid #16a34a; }
+    .pill.down { background: rgba(220, 38, 38, 0.22); color: #fca5a5; border: 1px solid #dc2626; }
+
+    main { max-width: 1240px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; margin-top: 0.25rem; color: var(--nav); }
+
+    #alert-banner {
+      display: none;
+      padding: 0.85rem 1.1rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-weight: 500;
+    }
+    #alert-banner.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    #alert-banner.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.4rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 1.25rem;
+    }
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 0.9rem;
+      color: var(--nav);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .form-group { margin-bottom: 0.75rem; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: 2px solid rgba(37, 99, 235, 0.25); border-color: var(--primary); }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+
+    .search-bar { display: flex; gap: 0.6rem; margin-bottom: 0.9rem; }
+    .search-bar input { flex: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 0.65rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    tr:hover td { background: #f8fafc; }
+    .mono { font-family: monospace; font-size: 0.82rem; }
+    .status-confirmed { color: var(--success); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1 data-testid="app-title">ShopPulse Cloud Storefront</h1>
+      <span class="badge badge-version" id="app-version" data-testid="app-version">{{ app_version }}</span>
+      <span class="badge badge-pod" id="pod-hostname" data-testid="pod-hostname">Pod: {{ hostname }}</span>
+    </div>
+    <div class="health-bar">
+      <span class="pill ok" id="health-frontend" data-testid="health-frontend">Frontend: Healthy</span>
+      <span class="pill" id="health-catalog" data-testid="health-catalog">Catalog: Checking...</span>
+      <span class="pill" id="health-orders" data-testid="health-orders">Orders: Checking...</span>
+      <span class="pill" id="health-db" data-testid="health-db">PostgreSQL: Checking...</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="alert-banner" role="alert" data-testid="alert-banner"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Catalog Products</div>
+        <div class="kpi-value" id="kpi-products" data-testid="kpi-products">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Orders</div>
+        <div class="kpi-value" id="kpi-orders" data-testid="kpi-orders">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="kpi-revenue" data-testid="kpi-revenue">$0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Items Sold</div>
+        <div class="kpi-value" id="kpi-items" data-testid="kpi-items">0</div>
+      </div>
+    </section>
+
+    <div class="grid-two">
+      <section class="card">
+        <h2>Place New Order</h2>
+        <form id="order-form" data-testid="order-form">
+          <div class="form-group">
+            <label for="order-customer">Customer Name</label>
+            <input id="order-customer" name="customer_name" type="text" placeholder="e.g., Ayesha Ahmed" required />
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="order-product">Select Product</label>
+              <select id="order-product" name="product_id" required></select>
+            </div>
+            <div>
+              <label for="order-quantity">Quantity</label>
+              <input id="order-quantity" name="quantity" type="number" min="1" max="100" value="1" required />
+            </div>
+          </div>
+          <button type="submit" id="submit-order-btn" data-testid="submit-order-btn">Place Order</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Add Product to Catalog</h2>
+        <form id="product-form" data-testid="product-form">
+          <div class="form-row">
+            <div>
+              <label for="prod-sku">SKU</label>
+              <input id="prod-sku" name="sku" type="text" placeholder="SP-NEW-100" required />
+            </div>
+            <div>
+              <label for="prod-category">Category</label>
+              <input id="prod-category" name="category" type="text" placeholder="Hardware" value="Hardware" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="prod-name">Product Name</label>
+            <input id="prod-name" name="name" type="text" placeholder="DevOps Server Blade" required />
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="prod-price">Price (USD)</label>
+              <input id="prod-price" name="price" type="number" step="0.01" min="0.01" placeholder="99.99" required />
+            </div>
+            <div>
+              <label for="prod-stock">Initial Stock</label>
+              <input id="prod-stock" name="stock" type="number" min="0" value="10" required />
+            </div>
+          </div>
+          <button type="submit" id="submit-product-btn" data-testid="submit-product-btn">Add Product</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>
+        <span>Product Catalog (catalog-service)</span>
+      </h2>
+      <div class="search-bar">
+        <input id="search-input" type="text" placeholder="Search products by name, SKU, or category..." />
+        <button type="button" id="search-btn" data-testid="search-btn">Search</button>
+        <button type="button" class="secondary" id="reset-search-btn" data-testid="reset-search-btn">Reset</button>
+      </div>
+      <table id="products-table" data-testid="products-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>SKU</th>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+          </tr>
+        </thead>
+        <tbody id="products-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Recent Orders (order-service)</span>
+      </h2>
+      <table id="orders-table" data-testid="orders-table">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Checksum</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    function showAlert(message, type) {
+      const el = document.getElementById("alert-banner");
+      el.textContent = message;
+      el.className = type;
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const catEl = document.getElementById("health-catalog");
+        const ordEl = document.getElementById("health-orders");
+        const dbEl = document.getElementById("health-db");
+
+        const catOk = data.catalog && data.catalog.status === "healthy";
+        const ordOk = data.orders && data.orders.status === "healthy";
+        const dbOk = (data.catalog && data.catalog.database === "connected") || (data.orders && data.orders.database === "connected");
+
+        catEl.textContent = catOk ? "Catalog: Healthy" : "Catalog: Unreachable";
+        catEl.className = "pill " + (catOk ? "ok" : "down");
+
+        ordEl.textContent = ordOk ? "Orders: Healthy" : "Orders: Unreachable";
+        ordEl.className = "pill " + (ordOk ? "ok" : "down");
+
+        dbEl.textContent = dbOk ? "PostgreSQL: Connected" : "PostgreSQL: Down";
+        dbEl.className = "pill " + (dbOk ? "ok" : "down");
+      } catch (err) {
+        console.error("Status error", err);
+      }
+    }
+
+    async function loadProducts(query = "") {
+      const url = query ? `/api/products?q=${encodeURIComponent(query)}` : "/api/products";
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const products = await res.json();
+      document.getElementById("kpi-products").textContent = products.length;
+
+      const tbody = document.getElementById("products-tbody");
+      const select = document.getElementById("order-product");
+      tbody.innerHTML = "";
+
+      if (!query) {
+        select.innerHTML = "";
+      }
+
+      products.forEach((p) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${p.id}</td>
+          <td class="mono">${p.sku}</td>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.category}</td>
+          <td>$${Number(p.price).toFixed(2)}</td>
+          <td data-testid="stock-${p.sku}">${p.stock}</td>
+        `;
+        tbody.appendChild(tr);
+
+        if (!query) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = `${p.name} ($${Number(p.price).toFixed(2)} — Stock: ${p.stock})`;
+          select.appendChild(opt);
+        }
+      });
+    }
+
+    async function loadOrdersAndStats() {
+      const [ordersRes, statsRes] = await Promise.all([fetch("/api/orders"), fetch("/api/stats")]);
+      if (ordersRes.ok) {
+        const orders = await ordersRes.json();
+        const tbody = document.getElementById("orders-tbody");
+        tbody.innerHTML = "";
+        orders.forEach((o) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#${o.id}</td>
+            <td>${o.customer_name}</td>
+            <td>${o.product_name}</td>
+            <td>${o.quantity}</td>
+            <td>$${Number(o.total_price).toFixed(2)}</td>
+            <td class="mono">${o.verification_hash.slice(0, 12)}...</td>
+            <td class="status-confirmed">${o.status}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+      if (statsRes.ok) {
+        const stats = await statsRes.json();
+        document.getElementById("kpi-orders").textContent = stats.total_orders;
+        document.getElementById("kpi-revenue").textContent = `$${Number(stats.total_revenue).toFixed(2)}`;
+        document.getElementById("kpi-items").textContent = stats.total_items_sold;
+      }
+    }
+
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        sku: document.getElementById("prod-sku").value.trim(),
+        name: document.getElementById("prod-name").value.trim(),
+        category: document.getElementById("prod-category").value.trim(),
+        description: "Added via ShopPulse storefront",
+        price: parseFloat(document.getElementById("prod-price").value),
+        stock: parseInt(document.getElementById("prod-stock").value, 10),
+      };
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        showAlert(`Failed to add product: ${body.detail || res.statusText}`, "error");
+        return;
+      }
+      showAlert(`Product "${body.name}" (${body.sku}) added to catalog!`, "success");
+      e.target.reset();
+      document.getElementById("prod-category").value = "Hardware";
+      document.getElementById("prod-stock").value = "10";
+      await loadProducts();
+    });
+
+    document.getElementById("order-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        customer_name: document.getElementById("order-customer").value.trim(),
+        product_id: parseInt(document.getElementById("order-product").value, 10),
+        quantity: parseInt(document.getElementById("order-quantity").value, 10),
+      };
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        showAlert(`Order failed: ${body.detail || res.statusText}`, "error");
+        return;
+      }
+      showAlert(`Order #${body.id} confirmed for ${body.customer_name} — Total: $${Number(body.total_price).toFixed(2)}`, "success");
+      document.getElementById("order-customer").value = "";
+      document.getElementById("order-quantity").value = "1";
+      await Promise.all([loadProducts(), loadOrdersAndStats()]);
+    });
+
+    document.getElementById("search-btn").addEventListener("click", () => {
+      const q = document.getElementById("search-input").value.trim();
+      loadProducts(q);
+    });
+
+    document.getElementById("reset-search-btn").addEventListener("click", () => {
+      document.getElementById("search-input").value = "";
+      loadProducts();
+    });
+
+    async function refreshAll() {
+      await Promise.all([loadStatus(), loadProducts(), loadOrdersAndStats()]);
+    }
+    refreshAll();
+  </script>
+</body>
+</html>

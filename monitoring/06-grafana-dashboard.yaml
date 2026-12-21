@@ -1,0 +1,200 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-shoppulse
+  namespace: monitoring
+data:
+  shoppulse-overview.json: |
+    {
+      "id": null,
+      "uid": "shoppulse-k8s-overview",
+      "title": "ShopPulse Microservices & Kubernetes Performance",
+      "tags": ["shoppulse", "kubernetes", "devops"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "10s",
+      "time": { "from": "now-30m", "to": "now" },
+      "panels": [
+        {
+          "id": 1,
+          "type": "timeseries",
+          "title": "Pod CPU Utilization (Cores)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"shoppulse\",container!=\"\",container!=\"POD\"}[1m]))",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "Pod Memory Utilization (MiB)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "decmbytes", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"shoppulse\",container!=\"\",container!=\"POD\"}) / 1024 / 1024",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "timeseries",
+          "title": "Running Application Replicas & HPA Scaling",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "none", "decimals": 0, "min": 0, "custom": { "lineWidth": 2, "drawStyle": "line", "lineInterpolation": "stepAfter" } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "kube_deployment_status_replicas_available{namespace=\"shoppulse\"}",
+              "legendFormat": "Available: {{deployment}}"
+            },
+            {
+              "refId": "B",
+              "expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"shoppulse\"}",
+              "legendFormat": "HPA Desired: {{horizontalpodautoscaler}}"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "Pod Availability & Container Restarts",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "none", "decimals": 0, "min": 0, "custom": { "lineWidth": 2 } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(kube_pod_status_ready{namespace=\"shoppulse\",condition=\"true\"})",
+              "legendFormat": "Total Ready Pods"
+            },
+            {
+              "refId": "B",
+              "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"shoppulse\"})",
+              "legendFormat": "Restarts: {{pod}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Application Request Throughput (req/s)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "reqps", "custom": { "fillOpacity": 15, "lineWidth": 2 } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (service) (rate(http_requests_total[1m]))",
+              "legendFormat": "{{service}}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Application Response Time — P95 & Avg (ms)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "ms", "custom": { "fillOpacity": 10, "lineWidth": 2 } },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.95, sum by (le, service) (rate(http_request_duration_seconds_bucket[1m]))) * 1000",
+              "legendFormat": "P95: {{service}}"
+            },
+            {
+              "refId": "B",
+              "expr": "(sum by (service) (rate(http_request_duration_seconds_sum[1m])) / clamp_min(sum by (service) (rate(http_request_duration_seconds_count[1m])), 0.001)) * 1000",
+              "legendFormat": "Avg: {{service}}"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "Confirmed Orders Created",
+          "gridPos": { "h": 5, "w": 6, "x": 0, "y": 24 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(shoppulse_orders_created_total) or vector(0)",
+              "legendFormat": "Orders"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": "stat",
+          "title": "Total Revenue (USD)",
+          "gridPos": { "h": 5, "w": 6, "x": 6, "y": 24 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "currencyUSD" }, "overrides": [] },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(shoppulse_order_revenue_usd) or vector(0)",
+              "legendFormat": "Revenue"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": "stat",
+          "title": "Active ShopPulse Ready Pods",
+          "gridPos": { "h": 5, "w": 6, "x": 12, "y": 24 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(kube_pod_status_ready{namespace=\"shoppulse\",condition=\"true\"})",
+              "legendFormat": "Ready Pods"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "type": "stat",
+          "title": "HTTP 5xx Error Rate (req/s)",
+          "gridPos": { "h": 5, "w": 6, "x": 18, "y": 24 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(rate(http_requests_total{status_code=~\"5..\"}[1m])) or vector(0)",
+              "legendFormat": "5xx Errors/s"
+            }
+          ]
+        }
+      ]
+    }

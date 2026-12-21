@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shoppulse-postgres
+    environment:
+      POSTGRES_USER: shoppulse
+      POSTGRES_PASSWORD: shoppulse123
+      POSTGRES_DB: shoppulse_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shoppulse -d shoppulse_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  catalog-service:
+    build: ./services/catalog-service
+    container_name: shoppulse-catalog
+    environment:
+      DATABASE_URL: postgresql://shoppulse:shoppulse123@postgres:5432/shoppulse_db
+      APP_VERSION: ${APP_VERSION:-v1.0.0}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  order-service:
+    build: ./services/order-service
+    container_name: shoppulse-order
+    environment:
+      DATABASE_URL: postgresql://shoppulse:shoppulse123@postgres:5432/shoppulse_db
+      CATALOG_SERVICE_URL: http://catalog-service:8001
+      APP_VERSION: ${APP_VERSION:-v1.0.0}
+      WORK_ITERATIONS: "15000"
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog-service:
+        condition: service_started
+
+  frontend-service:
+    build: ./services/frontend-service
+    container_name: shoppulse-frontend
+    environment:
+      CATALOG_SERVICE_URL: http://catalog-service:8001
+      ORDER_SERVICE_URL: http://order-service:8002
+      APP_VERSION: ${APP_VERSION:-v1.0.0}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - catalog-service
+      - order-service
+
+volumes:
+  postgres_data:

@@ -1,0 +1,94 @@
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: shoppulse-test-postgres
+    environment:
+      POSTGRES_USER: shoppulse
+      POSTGRES_PASSWORD: shoppulse123
+      POSTGRES_DB: shoppulse_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shoppulse -d shoppulse_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  catalog-service:
+    image: ${CATALOG_IMAGE:-shoppulse-catalog:latest}
+    container_name: shoppulse-test-catalog
+    environment:
+      DATABASE_URL: postgresql://shoppulse:shoppulse123@postgres-test:5432/shoppulse_db
+      APP_VERSION: ${APP_VERSION:-v1.0.0}
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  order-service:
+    image: ${ORDER_IMAGE:-shoppulse-order:latest}
+    container_name: shoppulse-test-order
+    environment:
+      DATABASE_URL: postgresql://shoppulse:shoppulse123@postgres-test:5432/shoppulse_db
+      CATALOG_SERVICE_URL: http://catalog-service:8001
+      APP_VERSION: ${APP_VERSION:-v1.0.0}
+      WORK_ITERATIONS: "5000"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend-service:
+    image: ${FRONTEND_IMAGE:-shoppulse-frontend:latest}
+    container_name: shoppulse-test-frontend
+    environment:
+      CATALOG_SERVICE_URL: http://catalog-service:8001
+      ORDER_SERVICE_URL: http://order-service:8002
+      APP_VERSION: ${APP_VERSION:-v1.0.0}
+    depends_on:
+      catalog-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  selenium:
+    image: selenium/standalone-chrome:4.27.0
+    container_name: shoppulse-test-selenium
+    shm_size: 2gb
+    environment:
+      SE_NODE_MAX_SESSIONS: "2"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4444/wd/hub/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  functional-tests:
+    build: ./tests/functional
+    image: shoppulse-functional-tests:latest
+    container_name: shoppulse-test-runner
+    environment:
+      APP_URL: http://frontend-service:8000
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+      REPORT_DIR: /reports
+      CAPTURE_PASS_SCREENSHOTS: "true"
+    volumes:
+      - ./reports/functional:/reports
+    depends_on:
+      frontend-service:
+        condition: service_healthy
+      selenium:
+        condition: service_healthy
