@@ -49,10 +49,10 @@ pipeline {
             steps {
                 echo '================ STAGE 1: CODE FETCH ================'
                 checkout scm
-                sh '''
+                sh '''#!/bin/bash
                     set -e
                     echo "Repository URL : $(git config --get remote.origin.url || echo 'local-repo')"
-                    echo "Git Branch     : $(git rev-parse --abbrev-ref HEAD)"
+                    echo "Git Branch     : ${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD)}"
                     echo "Commit SHA     : $(git rev-parse --short HEAD) ($(git rev-parse HEAD))"
                     echo "Commit Author  : $(git log -1 --pretty=format:'%an <%ae>')"
                     echo "Commit Message : $(git log -1 --pretty=format:'%s')"
@@ -76,7 +76,7 @@ pipeline {
             }
             steps {
                 echo '================ STAGE 2: CODE BUILD (DOCKER AGENT) ================'
-                sh '''
+                sh '''#!/bin/bash
                     set -euo pipefail
                     export PATH="/tmp/.local/bin:$PATH"
                     python --version
@@ -108,7 +108,7 @@ pipeline {
             }
             steps {
                 echo '================ STAGE 3: UNIT TESTING (PYTEST) ================'
-                sh '''
+                sh '''#!/bin/bash
                     set -euo pipefail
                     mkdir -p reports/unit
 
@@ -139,7 +139,7 @@ pipeline {
         stage('4. Docker Image Creation & Push') {
             steps {
                 echo '================ STAGE 4: DOCKER IMAGE BUILD & PUSH ================'
-                sh '''
+                sh '''#!/bin/bash
                     set -euo pipefail
                     echo "${DOCKERHUB_CREDS_PSW}" | docker login -u "${DOCKERHUB_CREDS_USR}" --password-stdin
 
@@ -170,7 +170,7 @@ pipeline {
         stage('5. Functional Testing (Selenium)') {
             steps {
                 echo '================ STAGE 5: SELENIUM FUNCTIONAL TESTING ================'
-                sh '''
+                sh '''#!/bin/bash
                     set -euo pipefail
                     rm -rf reports/functional
                     mkdir -p reports/functional/screenshots
@@ -205,7 +205,7 @@ pipeline {
         stage('6. Kubernetes Deployment (Minikube)') {
             steps {
                 echo '================ STAGE 6: KUBERNETES DEPLOYMENT ================'
-                sh '''
+                sh '''#!/bin/bash
                     set -euo pipefail
                     export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 
@@ -262,7 +262,7 @@ pipeline {
         stage('7. Prometheus & Grafana Monitoring') {
             steps {
                 echo '================ STAGE 7: PROMETHEUS & GRAFANA ================'
-                sh '''
+                sh '''#!/bin/bash
                     set -euo pipefail
                     export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 
@@ -307,7 +307,7 @@ pipeline {
                         echo 'Run ./scripts/cleanup.sh manually when finished.'
                     } else {
                         echo "================ STAGE 8: CLEANUP (Waiting ${params.CLEANUP_DELAY_SECONDS}s) ================"
-                        sh """
+                        sh """#!/bin/bash
                             set -euo pipefail
                             echo "[CLEANUP] Waiting ${params.CLEANUP_DELAY_SECONDS} seconds for application and monitoring verification..."
                             sleep ${params.CLEANUP_DELAY_SECONDS}
